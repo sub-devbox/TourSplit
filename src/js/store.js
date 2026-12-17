@@ -248,7 +248,7 @@ export function importTourJson(state, jsonText) {
   const importedTour = {
     id: generateId('tour'),
     name: rawTour.name.trim() || 'Imported Tour',
-    currency: rawTour.currency || '₹',
+    currency: '₹',
     settleMode: rawTour.settleMode === 'admin' ? 'admin' : 'direct',
     createdAt: rawTour.createdAt || new Date().toISOString(),
     members: rawTour.members.map((m) => ({

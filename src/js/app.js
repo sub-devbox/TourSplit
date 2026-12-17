@@ -28,7 +28,6 @@ const el = {
   toast: document.getElementById('toast'),
   createTourForm: document.getElementById('create-tour-form'),
   tourNameInput: document.getElementById('tour-name-input'),
-  tourCurrencySelect: document.getElementById('tour-currency-select'),
   tourSwitcherWrap: document.getElementById('tour-switcher-wrap'),
   tourSelect: document.getElementById('tour-select'),
   btnDeleteTour: document.getElementById('btn-delete-tour'),
@@ -45,7 +44,6 @@ const el = {
   addExpenseForm: document.getElementById('add-expense-form'),
   expenseTitleInput: document.getElementById('expense-title-input'),
   expenseAmountInput: document.getElementById('expense-amount-input'),
-  amountCurrencyLabel: document.getElementById('amount-currency-label'),
   expensePaidBySelect: document.getElementById('expense-paidby-select'),
   splitMembersContainer: document.getElementById('split-members-container'),
   btnSelectAllSplit: document.getElementById('btn-select-all-split'),
@@ -95,7 +93,7 @@ function renderTourSelector(activeTour) {
   for (const tour of state.tours) {
     const opt = document.createElement('option');
     opt.value = tour.id;
-    opt.textContent = `${tour.name} (${tour.currency})`;
+    opt.textContent = tour.name;
     opt.selected = activeTour && tour.id === activeTour.id;
     el.tourSelect.appendChild(opt);
   }
@@ -160,7 +158,6 @@ function renderMembers(tour) {
 }
 
 function renderExpenseForm(tour) {
-  el.amountCurrencyLabel.textContent = tour.currency;
   const hasMembers = tour.members.length > 0;
   el.btnAddExpense.disabled = !hasMembers;
 
@@ -212,9 +209,9 @@ function renderOutput(tour, summary, settlements) {
   const memberCount = tour.members.length;
   const avgShare = memberCount > 0 ? summary.totalSpend / memberCount : 0;
 
-  el.kpiTotalSpend.textContent = formatCurrency(summary.totalSpend, tour.currency);
+  el.kpiTotalSpend.textContent = formatCurrency(summary.totalSpend);
   el.kpiExpenseCount.textContent = String(tour.expenses.length);
-  el.kpiAvgShare.textContent = formatCurrency(avgShare, tour.currency);
+  el.kpiAvgShare.textContent = formatCurrency(avgShare);
 
   el.balancesTbody.innerHTML = '';
   if (summary.memberBalances.length === 0) {
@@ -240,20 +237,20 @@ function renderOutput(tour, summary, settlements) {
 
       const paidTd = document.createElement('td');
       paidTd.className = 'num';
-      paidTd.textContent = formatCurrency(m.paid, tour.currency);
+      paidTd.textContent = formatCurrency(m.paid);
 
       const shareTd = document.createElement('td');
       shareTd.className = 'num';
-      shareTd.textContent = formatCurrency(m.share, tour.currency);
+      shareTd.textContent = formatCurrency(m.share);
 
       const netTd = document.createElement('td');
       netTd.className = 'num';
       if (m.netMinor > 0) {
         netTd.classList.add('net-pos');
-        netTd.textContent = `+${formatCurrency(m.net, tour.currency)} (gets back)`;
+        netTd.textContent = `+${formatCurrency(m.net)} (gets back)`;
       } else if (m.netMinor < 0) {
         netTd.classList.add('net-neg');
-        netTd.textContent = `-${formatCurrency(Math.abs(m.net), tour.currency)} (owes)`;
+        netTd.textContent = `-${formatCurrency(Math.abs(m.net))} (owes)`;
       } else {
         netTd.classList.add('net-zero');
         netTd.textContent = 'Settled';
@@ -290,7 +287,7 @@ function renderOutput(tour, summary, settlements) {
 
       const amount = document.createElement('span');
       amount.className = 'settlement-amount';
-      amount.textContent = formatCurrency(s.amount, tour.currency);
+      amount.textContent = formatCurrency(s.amount);
 
       li.append(text, amount);
       el.settlementList.appendChild(li);
@@ -335,7 +332,7 @@ function renderExpenses(tour) {
 
     const amountTd = document.createElement('td');
     amountTd.className = 'num';
-    amountTd.textContent = formatCurrency(exp.amount, tour.currency);
+    amountTd.textContent = formatCurrency(exp.amount);
 
     const actionTd = document.createElement('td');
     actionTd.className = 'num';
@@ -380,11 +377,7 @@ function render() {
 el.createTourForm.addEventListener('submit', (e) => {
   e.preventDefault();
   try {
-    const result = createTour(
-      state,
-      el.tourNameInput.value,
-      el.tourCurrencySelect.value
-    );
+    const result = createTour(state, el.tourNameInput.value);
     state = result.state;
     el.tourNameInput.value = '';
     showToast(`Created tour "${result.tour.name}".`);
