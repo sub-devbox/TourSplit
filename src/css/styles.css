@@ -91,6 +91,7 @@ body {
 
 .topbar-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -202,6 +203,8 @@ label {
 
 input[type="text"],
 input[type="number"],
+input[type="date"],
+input[type="search"],
 select {
   height: 38px;
   padding: 0 10px;
@@ -211,6 +214,7 @@ select {
   font-size: 0.95rem;
   background: #fff;
   color: var(--text);
+  min-width: 0;
 }
 
 input:focus,
@@ -570,11 +574,117 @@ select:focus {
 }
 
 .log-filters input[type="search"] {
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 0.88rem;
   min-width: 190px;
+}
+
+@media (max-width: 600px) {
+  .app-shell {
+    padding: 12px 12px 36px;
+    gap: 12px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  .topbar {
+    align-items: stretch;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .topbar-actions .btn {
+    padding: 0 8px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  input[type="search"],
+  select {
+    font-size: 16px;
+    width: 100%;
+  }
+
+  .amount-field,
+  .date-field,
+  .field.grow {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .inline-form > .btn,
+  .tour-switcher > .btn,
+  #add-expense-form .row > .btn {
+    width: 100%;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .header-actions .toggle-inline {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .header-actions .toggle-inline select {
+    width: auto;
+    flex: 1;
+    max-width: 65%;
+  }
+
+  .header-actions .btn {
+    flex: 1 1 120px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .kpi-grid .kpi-box:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .kpi-value {
+    font-size: 1.2rem;
+  }
+
+  .member-item,
+  .settlement-item {
+    flex-wrap: wrap;
+  }
+
+  .settlement-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .log-filters {
+    width: 100%;
+  }
+
+  .log-filters input[type="search"] {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .log-filters select {
+    flex: 1 1 auto;
+    width: auto;
+  }
+
+  .custom-splits-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .empty-state {
