@@ -353,6 +353,10 @@ function renderOutput(tour, summary, settlements) {
       const paidTd = document.createElement('td');
       paidTd.className = 'num';
       paidTd.textContent = formatCurrency(m.paid);
+      const pctSpan = document.createElement('span');
+      pctSpan.className = 'muted';
+      pctSpan.textContent = ` (${m.paidPercent}%)`;
+      paidTd.appendChild(pctSpan);
 
       const shareTd = document.createElement('td');
       shareTd.className = 'num';
@@ -395,7 +399,7 @@ function renderOutput(tour, summary, settlements) {
       const text = document.createElement('span');
       const fromStrong = document.createElement('strong');
       fromStrong.textContent = s.fromName;
-      const midText = document.createTextNode(' owes ');
+      const midText = document.createTextNode(' → ');
       const toStrong = document.createElement('strong');
       toStrong.textContent = s.toName;
       text.append(fromStrong, midText, toStrong);

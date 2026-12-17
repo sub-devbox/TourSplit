@@ -1,10 +1,10 @@
-const CACHE_NAME = 'toursplit-v5';
+const CACHE_NAME = 'toursplit-v7';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './src/css/styles.css?v=5',
-  './src/js/app.js?v=5',
+  './src/css/styles.css?v=7',
+  './src/js/app.js?v=7',
   './src/js/settlement.js',
   './src/js/store.js',
 ];

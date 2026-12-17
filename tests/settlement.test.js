@@ -105,8 +105,8 @@ test('formatSummaryText includes tour name, admin, and transfers', () => {
 
   assert.match(text, /Tour: Goa Trip/);
   assert.match(text, /Admin: Rahul/);
-  assert.match(text, /Priya owes Rahul/);
-  assert.match(text, /Amit owes Rahul/);
+  assert.match(text, /Priya → Rahul/);
+  assert.match(text, /Amit → Rahul/);
 });
 
 test('recorded repayments reduce remaining debts without inflating total spend', () => {
@@ -153,4 +153,6 @@ test('exact custom splits allocate specified amounts per member', () => {
   assert.equal(byId.m1.net, 2500);
   assert.equal(byId.m2.net, -1500);
   assert.equal(byId.m3.net, -1000);
+  assert.equal(byId.m1.paidPercent, 100);
+  assert.equal(byId.m2.paidPercent, 0);
 });

@@ -96,9 +96,14 @@ export function calculateBalances(members, expenses, payments = []) {
 
   const memberBalances = Array.from(memberMap.values()).map((entry) => {
     const netMinor = entry.paidMinor - entry.shareMinor + entry.netMinor;
+    const paidPercent =
+      totalSpendMinor > 0
+        ? Math.round((entry.paidMinor / totalSpendMinor) * 1000) / 10
+        : 0;
     return {
       ...entry,
       netMinor,
+      paidPercent,
       paid: fromMinorUnits(entry.paidMinor),
       share: fromMinorUnits(entry.shareMinor),
       net: fromMinorUnits(netMinor),
@@ -224,7 +229,7 @@ export function formatSummaryText(tour, summary, settlements) {
           ? `owes ${formatCurrency(Math.abs(m.net), currency)}`
           : 'settled';
     lines.push(
-      `- ${m.name}${m.isAdmin ? ' (Admin)' : ''}: Paid ${formatCurrency(m.paid, currency)} | Share ${formatCurrency(m.share, currency)} -> ${status}`
+      `- ${m.name}${m.isAdmin ? ' (Admin)' : ''}: Paid ${formatCurrency(m.paid, currency)} (${m.paidPercent}%) | Share ${formatCurrency(m.share, currency)} -> ${status}`
     );
   }
 
@@ -233,7 +238,7 @@ export function formatSummaryText(tour, summary, settlements) {
     lines.push('- Everyone is settled!');
   } else {
     for (const s of settlements) {
-      lines.push(`- ${s.fromName} owes ${s.toName} ${formatCurrency(s.amount, currency)}`);
+      lines.push(`- ${s.fromName} → ${s.toName} ${formatCurrency(s.amount, currency)}`);
     }
   }
 
