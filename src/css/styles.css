@@ -527,3 +527,51 @@ select:focus {
   margin: 0;
   color: var(--muted);
 }
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body {
+    background: #fff;
+    color: #0f172a;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print,
+  .toast,
+  .empty-state {
+    display: none !important;
+  }
+
+  .app-shell {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .topbar {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .workspace-grid {
+    display: block;
+  }
+
+  .card {
+    box-shadow: none;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    padding: 16px;
+  }
+
+  .kpi-box,
+  .settlement-item,
+  tr {
+    break-inside: avoid;
+  }
+}

@@ -33,6 +33,7 @@ const el = {
   btnDeleteTour: document.getElementById('btn-delete-tour'),
   btnImport: document.getElementById('btn-import'),
   btnExport: document.getElementById('btn-export'),
+  btnExportPdf: document.getElementById('btn-export-pdf'),
   importFileInput: document.getElementById('import-file-input'),
   emptyState: document.getElementById('empty-state'),
   workspace: document.getElementById('workspace'),
@@ -88,6 +89,7 @@ function renderTourSelector(activeTour) {
   const hasTours = state.tours.length > 0;
   el.tourSwitcherWrap.hidden = !hasTours;
   el.btnExport.disabled = !activeTour;
+  el.btnExportPdf.disabled = !activeTour;
 
   el.tourSelect.innerHTML = '';
   for (const tour of state.tours) {
@@ -335,7 +337,7 @@ function renderExpenses(tour) {
     amountTd.textContent = formatCurrency(exp.amount);
 
     const actionTd = document.createElement('td');
-    actionTd.className = 'num';
+    actionTd.className = 'num no-print';
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'btn btn-danger-outline btn-sm';
@@ -489,6 +491,21 @@ el.btnExport.addEventListener('click', () => {
   a.click();
   URL.revokeObjectURL(url);
   showToast(`Exported "${tour.name}".`);
+});
+
+el.btnExportPdf.addEventListener('click', () => {
+  const tour = getActiveTour(state);
+  if (!tour) return;
+
+  const originalTitle = document.title;
+  document.title = `${tour.name} - TourSplit Report`;
+
+  const restoreTitle = () => {
+    document.title = originalTitle;
+  };
+  window.addEventListener('afterprint', restoreTitle, { once: true });
+
+  window.print();
 });
 
 el.btnImport.addEventListener('click', () => {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TourSplit — Lightweight Tour Expense Splitter</title>
-  <link rel="stylesheet" href="./src/css/styles.css" />
+  <link rel="stylesheet" href="./src/css/styles.css?v=2" />
 </head>
 <body>
   <div class="app-shell">
@@ -17,18 +17,19 @@
         </div>
       </div>
 
-      <div class="topbar-actions">
+      <div class="topbar-actions no-print">
         <label class="sr-only" for="import-file-input">Import tour JSON</label>
         <input type="file" id="import-file-input" accept="application/json,.json" hidden />
         <button type="button" id="btn-import" class="btn btn-secondary">Import JSON</button>
         <button type="button" id="btn-export" class="btn btn-secondary" disabled>Export JSON</button>
+        <button type="button" id="btn-export-pdf" class="btn btn-secondary" disabled>Export PDF</button>
       </div>
     </header>
 
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <!-- Tour Selection & Creation -->
-    <section class="card tour-bar" aria-labelledby="tour-section-heading">
+    <section class="card tour-bar no-print" aria-labelledby="tour-section-heading">
       <h2 id="tour-section-heading" class="section-title">1. Tour Setup</h2>
       <div class="tour-controls">
         <form id="create-tour-form" class="inline-form">
@@ -66,7 +67,7 @@
     <!-- Active Tour Workspace -->
     <main id="workspace" class="workspace-grid" hidden>
       <!-- Members & Admin -->
-      <section class="card" aria-labelledby="members-heading">
+      <section class="card no-print" aria-labelledby="members-heading">
         <div class="card-header">
           <h2 id="members-heading" class="section-title">2. Members &amp; Admin</h2>
           <span id="member-count-badge" class="pill">0 members</span>
@@ -96,7 +97,7 @@
       </section>
 
       <!-- Add Expense -->
-      <section class="card" aria-labelledby="expense-heading">
+      <section class="card no-print" aria-labelledby="expense-heading">
         <div class="card-header">
           <h2 id="expense-heading" class="section-title">3. Add Expense</h2>
           <span class="hint">Splits equally for all by default</span>
@@ -151,7 +152,7 @@
             <h2 id="output-heading" class="section-title">4. Final Output — Who Owes How Much</h2>
             <p id="active-tour-meta" class="muted"></p>
           </div>
-          <div class="header-actions">
+          <div class="header-actions no-print">
             <label class="toggle-inline" for="settle-mode-select">
               <span>Settlement Mode:</span>
               <select id="settle-mode-select">
@@ -217,7 +218,7 @@
                 <th scope="col">Paid By</th>
                 <th scope="col">Split Between</th>
                 <th scope="col" class="num">Amount</th>
-                <th scope="col" class="num">Action</th>
+                <th scope="col" class="num no-print">Action</th>
               </tr>
             </thead>
             <tbody id="expenses-tbody"></tbody>
@@ -227,6 +228,6 @@
     </main>
   </div>
 
-  <script type="module" src="./src/js/app.js"></script>
+  <script type="module" src="./src/js/app.js?v=2"></script>
 </body>
 </html>
