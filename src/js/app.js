@@ -8,8 +8,10 @@ import {
 import {
   addExpense,
   addMember,
+  addPayment,
   createTour,
   deleteExpense,
+  deletePayment,
   deleteTour,
   exportTourJson,
   getActiveTour,
@@ -18,10 +20,12 @@ import {
   removeMember,
   selectTour,
   toggleAdmin,
+  updateExpense,
   updateTourSettings,
 } from './store.js';
 
 let state = loadState();
+let editingExpenseId = null;
 let toastTimer = null;
 
 const el = {
@@ -43,20 +47,26 @@ const el = {
   memberAdminCheckbox: document.getElementById('member-admin-checkbox'),
   memberList: document.getElementById('member-list'),
   addExpenseForm: document.getElementById('add-expense-form'),
+  expenseHeading: document.getElementById('expense-heading'),
   expenseTitleInput: document.getElementById('expense-title-input'),
   expenseAmountInput: document.getElementById('expense-amount-input'),
   expensePaidBySelect: document.getElementById('expense-paidby-select'),
+  expenseDateInput: document.getElementById('expense-date-input'),
   splitMembersContainer: document.getElementById('split-members-container'),
   btnSelectAllSplit: document.getElementById('btn-select-all-split'),
   btnAddExpense: document.getElementById('btn-add-expense'),
+  btnCancelEdit: document.getElementById('btn-cancel-edit'),
   activeTourMeta: document.getElementById('active-tour-meta'),
   settleModeSelect: document.getElementById('settle-mode-select'),
   btnCopySummary: document.getElementById('btn-copy-summary'),
+  btnShareWhatsapp: document.getElementById('btn-share-whatsapp'),
   kpiTotalSpend: document.getElementById('kpi-total-spend'),
   kpiExpenseCount: document.getElementById('kpi-expense-count'),
   kpiAvgShare: document.getElementById('kpi-avg-share'),
   balancesTbody: document.getElementById('balances-tbody'),
   settlementList: document.getElementById('settlement-list'),
+  repaymentsWrap: document.getElementById('repayments-wrap'),
+  repaymentsList: document.getElementById('repayments-list'),
   expenseCountBadge: document.getElementById('expense-count-badge'),
   expensesTbody: document.getElementById('expenses-tbody'),
 };
@@ -159,9 +169,22 @@ function renderMembers(tour) {
   }
 }
 
+function resetExpenseForm() {
+  editingExpenseId = null;
+  el.expenseHeading.textContent = '3. Add Expense';
+  el.btnAddExpense.textContent = 'Add Expense';
+  el.btnCancelEdit.hidden = true;
+  el.expenseTitleInput.value = '';
+  el.expenseAmountInput.value = '';
+  el.expenseDateInput.value = new Date().toISOString().slice(0, 10);
+}
+
 function renderExpenseForm(tour) {
   const hasMembers = tour.members.length > 0;
   el.btnAddExpense.disabled = !hasMembers;
+  if (!editingExpenseId && !el.expenseDateInput.value) {
+    el.expenseDateInput.value = new Date().toISOString().slice(0, 10);
+  }
 
   const previousPayer = el.expensePaidBySelect.value;
   el.expensePaidBySelect.innerHTML = '';
@@ -287,12 +310,67 @@ function renderOutput(tour, summary, settlements) {
       toStrong.textContent = s.toName;
       text.append(fromStrong, midText, toStrong);
 
+      const right = document.createElement('div');
+      right.className = 'settlement-right';
+
       const amount = document.createElement('span');
       amount.className = 'settlement-amount';
       amount.textContent = formatCurrency(s.amount);
 
-      li.append(text, amount);
+      const paidBtn = document.createElement('button');
+      paidBtn.type = 'button';
+      paidBtn.className = 'btn btn-secondary btn-sm no-print';
+      paidBtn.textContent = 'Mark Paid';
+      paidBtn.addEventListener('click', () => {
+        const result = addPayment(state, tour.id, {
+          fromId: s.fromId,
+          toId: s.toId,
+          amount: s.amount,
+        });
+        state = result.state;
+        showToast(`Recorded repayment: ${s.fromName} → ${s.toName}.`);
+        render();
+      });
+
+      right.append(amount, paidBtn);
+      li.append(text, right);
       el.settlementList.appendChild(li);
+    }
+  }
+
+  const payments = tour.payments || [];
+  el.repaymentsList.innerHTML = '';
+  el.repaymentsWrap.hidden = payments.length === 0;
+  if (payments.length > 0) {
+    const memberNameById = new Map(tour.members.map((m) => [m.id, m.name]));
+    for (const p of payments) {
+      const li = document.createElement('li');
+      li.className = 'settlement-item';
+
+      const text = document.createElement('span');
+      text.textContent = `${memberNameById.get(p.fromId) || 'Unknown'} paid ${
+        memberNameById.get(p.toId) || 'Unknown'
+      }`;
+
+      const right = document.createElement('div');
+      right.className = 'settlement-right';
+
+      const amount = document.createElement('span');
+      amount.className = 'settlement-amount';
+      amount.textContent = formatCurrency(p.amount);
+
+      const undoBtn = document.createElement('button');
+      undoBtn.type = 'button';
+      undoBtn.className = 'btn btn-danger-outline btn-sm no-print';
+      undoBtn.textContent = 'Undo';
+      undoBtn.addEventListener('click', () => {
+        state = deletePayment(state, tour.id, p.id);
+        render();
+      });
+
+      right.append(amount, undoBtn);
+      li.append(text, right);
+      el.repaymentsList.appendChild(li);
     }
   }
 }
@@ -308,7 +386,7 @@ function renderExpenses(tour) {
   if (tour.expenses.length === 0) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 5;
+    td.colSpan = 6;
     td.className = 'muted';
     td.textContent = 'No expenses logged yet.';
     tr.appendChild(td);
@@ -318,6 +396,9 @@ function renderExpenses(tour) {
 
   for (const exp of tour.expenses) {
     const tr = document.createElement('tr');
+
+    const dateTd = document.createElement('td');
+    dateTd.textContent = exp.date || (exp.createdAt ? String(exp.createdAt).slice(0, 10) : '—');
 
     const titleTd = document.createElement('td');
     titleTd.textContent = exp.title;
@@ -338,17 +419,46 @@ function renderExpenses(tour) {
 
     const actionTd = document.createElement('td');
     actionTd.className = 'num no-print';
+    const actionsWrap = document.createElement('div');
+    actionsWrap.className = 'table-actions';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn btn-secondary btn-sm';
+    editBtn.textContent = 'Edit';
+    editBtn.addEventListener('click', () => {
+      editingExpenseId = exp.id;
+      el.expenseHeading.textContent = '3. Edit Expense';
+      el.btnAddExpense.textContent = 'Save Changes';
+      el.btnCancelEdit.hidden = false;
+      el.expenseTitleInput.value = exp.title;
+      el.expenseAmountInput.value = String(exp.amount);
+      el.expensePaidBySelect.value = exp.paidById;
+      el.expenseDateInput.value =
+        exp.date || (exp.createdAt ? String(exp.createdAt).slice(0, 10) : '');
+      const boxes = el.splitMembersContainer.querySelectorAll('input[type="checkbox"]');
+      boxes.forEach((box) => {
+        box.checked = exp.splitBetweenIds.includes(box.value);
+      });
+      el.expenseTitleInput.focus();
+    });
+
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'btn btn-danger-outline btn-sm';
     delBtn.textContent = 'Delete';
     delBtn.addEventListener('click', () => {
+      if (!window.confirm(`Delete expense "${exp.title}"?`)) return;
+      if (editingExpenseId === exp.id) {
+        resetExpenseForm();
+      }
       state = deleteExpense(state, tour.id, exp.id);
       render();
     });
-    actionTd.appendChild(delBtn);
+    actionsWrap.append(editBtn, delBtn);
+    actionTd.appendChild(actionsWrap);
 
-    tr.append(titleTd, payerTd, splitTd, amountTd, actionTd);
+    tr.append(dateTd, titleTd, payerTd, splitTd, amountTd, actionTd);
     el.expensesTbody.appendChild(tr);
   }
 }
@@ -366,7 +476,11 @@ function render() {
   el.emptyState.hidden = true;
   el.workspace.hidden = false;
 
-  const summary = calculateBalances(activeTour.members, activeTour.expenses);
+  const summary = calculateBalances(
+    activeTour.members,
+    activeTour.expenses,
+    activeTour.payments || []
+  );
   const settlements = getSettlements(activeTour, summary);
 
   renderMembers(activeTour);
@@ -390,6 +504,7 @@ el.createTourForm.addEventListener('submit', (e) => {
 });
 
 el.tourSelect.addEventListener('change', (e) => {
+  resetExpenseForm();
   state = selectTour(state, e.target.value);
   render();
 });
@@ -397,6 +512,8 @@ el.tourSelect.addEventListener('change', (e) => {
 el.btnDeleteTour.addEventListener('click', () => {
   const tour = getActiveTour(state);
   if (!tour) return;
+  if (!window.confirm(`Delete tour "${tour.name}" and all its expenses?`)) return;
+  resetExpenseForm();
   state = deleteTour(state, tour.id);
   showToast(`Deleted tour "${tour.name}".`);
   render();
@@ -429,21 +546,32 @@ el.btnSelectAllSplit.addEventListener('click', () => {
   });
 });
 
+el.btnCancelEdit.addEventListener('click', () => {
+  resetExpenseForm();
+});
+
 el.addExpenseForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const tour = getActiveTour(state);
   if (!tour) return;
   try {
-    const result = addExpense(state, tour.id, {
+    const payload = {
       title: el.expenseTitleInput.value,
       amount: el.expenseAmountInput.value,
       paidById: el.expensePaidBySelect.value,
       splitBetweenIds: getSelectedSplitIds(),
-    });
-    state = result.state;
-    el.expenseTitleInput.value = '';
-    el.expenseAmountInput.value = '';
-    showToast(`Added "${result.expense.title}".`);
+      date: el.expenseDateInput.value,
+    };
+    if (editingExpenseId) {
+      const result = updateExpense(state, tour.id, editingExpenseId, payload);
+      state = result.state;
+      showToast(`Updated "${payload.title}".`);
+    } else {
+      const result = addExpense(state, tour.id, payload);
+      state = result.state;
+      showToast(`Added "${result.expense.title}".`);
+    }
+    resetExpenseForm();
     render();
   } catch (err) {
     showToast(err.message, true);
@@ -466,7 +594,7 @@ el.settleModeSelect.addEventListener('change', (e) => {
 el.btnCopySummary.addEventListener('click', async () => {
   const tour = getActiveTour(state);
   if (!tour) return;
-  const summary = calculateBalances(tour.members, tour.expenses);
+  const summary = calculateBalances(tour.members, tour.expenses, tour.payments || []);
   const settlements = getSettlements(tour, summary);
   const text = formatSummaryText(tour, summary, settlements);
 
@@ -476,6 +604,15 @@ el.btnCopySummary.addEventListener('click', async () => {
   } catch {
     showToast('Could not access clipboard in this browser.', true);
   }
+});
+
+el.btnShareWhatsapp.addEventListener('click', () => {
+  const tour = getActiveTour(state);
+  if (!tour) return;
+  const summary = calculateBalances(tour.members, tour.expenses, tour.payments || []);
+  const settlements = getSettlements(tour, summary);
+  const text = formatSummaryText(tour, summary, settlements);
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
 });
 
 el.btnExport.addEventListener('click', () => {

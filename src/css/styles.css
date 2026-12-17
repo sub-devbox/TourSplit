@@ -190,6 +190,10 @@ body {
   width: 140px;
 }
 
+.date-field {
+  width: 155px;
+}
+
 label {
   font-size: 0.82rem;
   font-weight: 600;
@@ -512,6 +516,21 @@ select:focus {
   font-size: 1rem;
   color: var(--primary);
   white-space: nowrap;
+}
+
+.settlement-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.repayments-wrap {
+  margin-top: 16px;
+}
+
+.table-actions {
+  display: inline-flex;
+  gap: 6px;
 }
 
 .empty-state {

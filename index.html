@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google" content="notranslate" />
   <title>TourSplit — Lightweight Tour Expense Splitter</title>
-  <link rel="stylesheet" href="./src/css/styles.css?v=2" />
+  <link rel="stylesheet" href="./src/css/styles.css?v=3" />
 </head>
 <body>
   <div class="app-shell">
@@ -129,9 +129,15 @@
             </div>
           </div>
 
-          <div class="field">
-            <label for="expense-paidby-select">Paid By</label>
-            <select id="expense-paidby-select" required></select>
+          <div class="row">
+            <div class="field grow">
+              <label for="expense-paidby-select">Paid By</label>
+              <select id="expense-paidby-select" required></select>
+            </div>
+            <div class="field date-field">
+              <label for="expense-date-input">Date</label>
+              <input id="expense-date-input" type="date" />
+            </div>
           </div>
 
           <fieldset class="split-fieldset">
@@ -142,7 +148,10 @@
             <div id="split-members-container" class="split-chips"></div>
           </fieldset>
 
-          <button type="submit" id="btn-add-expense" class="btn btn-primary">Add Expense</button>
+          <div class="row">
+            <button type="submit" id="btn-add-expense" class="btn btn-primary">Add Expense</button>
+            <button type="button" id="btn-cancel-edit" class="btn btn-secondary" hidden>Cancel</button>
+          </div>
         </form>
       </section>
 
@@ -162,6 +171,7 @@
               </select>
             </label>
             <button type="button" id="btn-copy-summary" class="btn btn-secondary">Copy Summary</button>
+            <button type="button" id="btn-share-whatsapp" class="btn btn-secondary">WhatsApp</button>
           </div>
         </div>
 
@@ -201,6 +211,10 @@
           <div>
             <h3 class="subsection-title">Who Owes How Much</h3>
             <ul id="settlement-list" class="settlement-list"></ul>
+            <div id="repayments-wrap" class="repayments-wrap" hidden>
+              <h3 class="subsection-title">Recorded Repayments</h3>
+              <ul id="repayments-list" class="settlement-list"></ul>
+            </div>
           </div>
         </div>
       </section>
@@ -215,6 +229,7 @@
           <table class="data-table">
             <thead>
               <tr>
+                <th scope="col">Date</th>
                 <th scope="col">Description</th>
                 <th scope="col">Paid By</th>
                 <th scope="col">Split Between</th>
@@ -229,6 +244,6 @@
     </main>
   </div>
 
-  <script type="module" src="./src/js/app.js?v=2"></script>
+  <script type="module" src="./src/js/app.js?v=3"></script>
 </body>
 </html>

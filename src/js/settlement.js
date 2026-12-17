@@ -27,7 +27,7 @@ export function formatCurrency(amount, currency = '₹') {
  * @param {Array<{id: string, name: string, isAdmin?: boolean}>} members
  * @param {Array<{id: string, title: string, amount: number, paidById: string, splitBetweenIds?: string[]}>} expenses
  */
-export function calculateBalances(members, expenses) {
+export function calculateBalances(members, expenses, payments = []) {
   const memberMap = new Map();
   for (const m of members) {
     memberMap.set(m.id, {
@@ -67,8 +67,16 @@ export function calculateBalances(members, expenses) {
     });
   }
 
+  for (const p of payments) {
+    const amountMinor = toMinorUnits(p.amount);
+    if (amountMinor <= 0) continue;
+    if (!memberMap.has(p.fromId) || !memberMap.has(p.toId) || p.fromId === p.toId) continue;
+    memberMap.get(p.fromId).netMinor += amountMinor;
+    memberMap.get(p.toId).netMinor -= amountMinor;
+  }
+
   const memberBalances = Array.from(memberMap.values()).map((entry) => {
-    const netMinor = entry.paidMinor - entry.shareMinor;
+    const netMinor = entry.paidMinor - entry.shareMinor + entry.netMinor;
     return {
       ...entry,
       netMinor,

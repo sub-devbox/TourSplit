@@ -56,6 +56,7 @@ export function createTour(state, name, currency = '₹') {
     createdAt: new Date().toISOString(),
     members: [],
     expenses: [],
+    payments: [],
   };
 
   const next = {
@@ -150,8 +151,11 @@ export function removeMember(state, tourId, memberId) {
   const hasExpenses = tour.expenses.some(
     (e) => e.paidById === memberId || e.splitBetweenIds.includes(memberId)
   );
-  if (hasExpenses) {
-    throw new Error('Cannot remove a member who is part of an existing expense.');
+  const hasPayments = (tour.payments || []).some(
+    (p) => p.fromId === memberId || p.toId === memberId
+  );
+  if (hasExpenses || hasPayments) {
+    throw new Error('Cannot remove a member who is part of an existing expense or repayment.');
   }
 
   const next = {
@@ -166,7 +170,7 @@ export function removeMember(state, tourId, memberId) {
   return next;
 }
 
-export function addExpense(state, tourId, { title, amount, paidById, splitBetweenIds }) {
+function validateExpenseInput({ title, amount, paidById, splitBetweenIds, date }) {
   const trimmedTitle = String(title || '').trim();
   const numAmount = Number(amount);
 
@@ -183,12 +187,20 @@ export function addExpense(state, tourId, { title, amount, paidById, splitBetwee
     throw new Error('Select at least one member to split the expense.');
   }
 
-  const expense = {
-    id: generateId('exp'),
+  return {
     title: trimmedTitle,
     amount: Math.round(numAmount * 100) / 100,
     paidById,
     splitBetweenIds: [...splitBetweenIds],
+    date: date ? String(date) : new Date().toISOString().slice(0, 10),
+  };
+}
+
+export function addExpense(state, tourId, input) {
+  const clean = validateExpenseInput(input);
+  const expense = {
+    id: generateId('exp'),
+    ...clean,
     createdAt: new Date().toISOString(),
   };
 
@@ -202,12 +214,76 @@ export function addExpense(state, tourId, { title, amount, paidById, splitBetwee
   return { state: next, expense };
 }
 
+export function updateExpense(state, tourId, expenseId, input) {
+  const clean = validateExpenseInput(input);
+  let updatedExpense = null;
+
+  const next = {
+    ...state,
+    tours: state.tours.map((t) => {
+      if (t.id !== tourId) return t;
+      return {
+        ...t,
+        expenses: t.expenses.map((e) => {
+          if (e.id !== expenseId) return e;
+          updatedExpense = { ...e, ...clean };
+          return updatedExpense;
+        }),
+      };
+    }),
+  };
+  saveState(next);
+  return { state: next, expense: updatedExpense };
+}
+
 export function deleteExpense(state, tourId, expenseId) {
   const next = {
     ...state,
     tours: state.tours.map((t) =>
       t.id === tourId
         ? { ...t, expenses: t.expenses.filter((e) => e.id !== expenseId) }
+        : t
+    ),
+  };
+  saveState(next);
+  return next;
+}
+
+export function addPayment(state, tourId, { fromId, toId, amount }) {
+  const numAmount = Number(amount);
+  if (!fromId || !toId || fromId === toId) {
+    throw new Error('Invalid repayment participants.');
+  }
+  if (!Number.isFinite(numAmount) || numAmount <= 0) {
+    throw new Error('Repayment amount must be greater than 0.');
+  }
+
+  const payment = {
+    id: generateId('pay'),
+    fromId,
+    toId,
+    amount: Math.round(numAmount * 100) / 100,
+    createdAt: new Date().toISOString(),
+  };
+
+  const next = {
+    ...state,
+    tours: state.tours.map((t) =>
+      t.id === tourId
+        ? { ...t, payments: [payment, ...(t.payments || [])] }
+        : t
+    ),
+  };
+  saveState(next);
+  return { state: next, payment };
+}
+
+export function deletePayment(state, tourId, paymentId) {
+  const next = {
+    ...state,
+    tours: state.tours.map((t) =>
+      t.id === tourId
+        ? { ...t, payments: (t.payments || []).filter((p) => p.id !== paymentId) }
         : t
     ),
   };
@@ -264,8 +340,18 @@ export function importTourJson(state, jsonText) {
       splitBetweenIds: Array.isArray(e.splitBetweenIds)
         ? e.splitBetweenIds.map(String)
         : rawTour.members.map((m) => String(m.id)),
+      date: e.date || (e.createdAt ? String(e.createdAt).slice(0, 10) : new Date().toISOString().slice(0, 10)),
       createdAt: e.createdAt || new Date().toISOString(),
     })),
+    payments: Array.isArray(rawTour.payments)
+      ? rawTour.payments.map((p) => ({
+          id: String(p.id || generateId('pay')),
+          fromId: String(p.fromId),
+          toId: String(p.toId),
+          amount: Number(p.amount) || 0,
+          createdAt: p.createdAt || new Date().toISOString(),
+        }))
+      : [],
   };
 
   const next = {

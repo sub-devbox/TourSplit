@@ -108,3 +108,21 @@ test('formatSummaryText includes tour name, admin, and transfers', () => {
   assert.match(text, /Priya owes Rahul/);
   assert.match(text, /Amit owes Rahul/);
 });
+
+test('recorded repayments reduce remaining debts without inflating total spend', () => {
+  const expenses = [
+    { id: 'e1', title: 'Hotel', amount: 3000, paidById: 'm1', splitBetweenIds: ['m1', 'm2', 'm3'] },
+  ];
+  const payments = [
+    { id: 'p1', fromId: 'm2', toId: 'm1', amount: 1000 },
+  ];
+
+  const summary = calculateBalances(members, expenses, payments);
+  assert.equal(summary.totalSpend, 3000);
+
+  const debts = simplifyDebts(summary.memberBalances);
+  assert.deepEqual(
+    debts.map((d) => ({ from: d.fromName, to: d.toName, amount: d.amount })),
+    [{ from: 'Amit', to: 'Rahul', amount: 1000 }]
+  );
+});
