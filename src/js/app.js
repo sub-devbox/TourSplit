@@ -38,6 +38,7 @@ const el = {
   btnImport: document.getElementById('btn-import'),
   btnExport: document.getElementById('btn-export'),
   btnExportPdf: document.getElementById('btn-export-pdf'),
+  printReportMeta: document.getElementById('print-report-meta'),
   importFileInput: document.getElementById('import-file-input'),
   emptyState: document.getElementById('empty-state'),
   workspace: document.getElementById('workspace'),
@@ -792,6 +793,19 @@ el.btnExportPdf.addEventListener('click', () => {
 
   const originalTitle = document.title;
   document.title = `${tour.name} - TourSplit Report`;
+
+  const modeLabel =
+    tour.settleMode === 'admin' ? 'Settle via Admin' : 'Simplest (Fewest Transfers)';
+  const generatedAt = new Date().toLocaleString('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+  el.printReportMeta.innerHTML = '';
+  const modeLine = document.createElement('div');
+  modeLine.textContent = `Mode: ${modeLabel}`;
+  const dateLine = document.createElement('div');
+  dateLine.textContent = `Generated: ${generatedAt}`;
+  el.printReportMeta.append(modeLine, dateLine);
 
   const restoreTitle = () => {
     document.title = originalTitle;

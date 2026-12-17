@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0f766e" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <title>TourSplit — Lightweight Tour Expense Splitter</title>
-  <link rel="stylesheet" href="./src/css/styles.css?v=7" />
+  <link rel="stylesheet" href="./src/css/styles.css?v=8" />
 </head>
 <body>
   <div class="app-shell">
@@ -19,6 +19,8 @@
           <p class="subtitle">Simple group tour expense &amp; settlement tracker</p>
         </div>
       </div>
+
+      <div id="print-report-meta" class="print-only print-report-meta"></div>
 
       <div class="topbar-actions no-print">
         <label class="sr-only" for="import-file-input">Import tour JSON</label>
@@ -171,7 +173,7 @@
       <section class="card full-span" aria-labelledby="output-heading">
         <div class="card-header">
           <div>
-            <h2 id="output-heading" class="section-title">4. Final Output — Who Owes How Much</h2>
+            <h2 id="output-heading" class="section-title"><span class="no-print">4. </span>Final Output — Who Owes How Much</h2>
             <p id="active-tour-meta" class="muted"></p>
           </div>
           <div class="header-actions no-print">
@@ -271,6 +273,6 @@
     </main>
   </div>
 
-  <script type="module" src="./src/js/app.js?v=7"></script>
+  <script type="module" src="./src/js/app.js?v=8"></script>
 </body>
 </html>

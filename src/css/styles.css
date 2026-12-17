@@ -701,6 +701,10 @@ select:focus {
   color: var(--muted);
 }
 
+.print-only {
+  display: none;
+}
+
 @media print {
   @page {
     margin: 14mm;
@@ -719,6 +723,17 @@ select:focus {
     display: none !important;
   }
 
+  .print-only {
+    display: block !important;
+  }
+
+  .print-report-meta {
+    text-align: right;
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
   .app-shell {
     max-width: none;
     margin: 0;
@@ -726,8 +741,8 @@ select:focus {
   }
 
   .topbar {
-    margin-bottom: 16px;
-    padding-bottom: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
     border-bottom: 2px solid var(--border);
   }
 
@@ -735,11 +750,41 @@ select:focus {
     display: block;
   }
 
+  .kpi-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .output-columns {
+    grid-template-columns: 1fr !important;
+    gap: 14px;
+  }
+
   .card {
     box-shadow: none;
     border: 1px solid var(--border);
-    margin-bottom: 16px;
-    padding: 16px;
+    margin-bottom: 14px;
+    padding: 14px;
+  }
+
+  .table-wrap {
+    overflow: visible;
+  }
+
+  .data-table {
+    font-size: 0.84rem;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 7px 8px;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  thead {
+    display: table-header-group;
   }
 
   .kpi-box,
