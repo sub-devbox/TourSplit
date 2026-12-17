@@ -533,6 +533,50 @@ select:focus {
   gap: 6px;
 }
 
+.split-mode-row {
+  margin-bottom: 10px;
+}
+
+.custom-splits-grid {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.custom-split-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  font-size: 0.85rem;
+}
+
+.custom-split-row input {
+  width: 86px;
+  padding: 4px 6px;
+  font-size: 0.85rem;
+}
+
+.log-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.log-filters input[type="search"] {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.88rem;
+  min-width: 190px;
+}
+
 .empty-state {
   text-align: center;
   padding: 36px 20px;

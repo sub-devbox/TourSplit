@@ -58,6 +58,25 @@ export function calculateBalances(members, expenses, payments = []) {
     totalSpendMinor += amountMinor;
     memberMap.get(exp.paidById).paidMinor += amountMinor;
 
+    const hasExactSplits =
+      exp.splitType === 'exact' &&
+      exp.customSplits &&
+      typeof exp.customSplits === 'object';
+
+    if (hasExactSplits) {
+      const exactPairs = participants.map((id) => [
+        id,
+        toMinorUnits(exp.customSplits[id]),
+      ]);
+      const exactSum = exactPairs.reduce((acc, [, val]) => acc + val, 0);
+      if (exactSum === amountMinor) {
+        for (const [id, shareMinor] of exactPairs) {
+          memberMap.get(id).shareMinor += shareMinor;
+        }
+        continue;
+      }
+    }
+
     const baseShare = Math.floor(amountMinor / participants.length);
     const remainder = amountMinor % participants.length;
 
@@ -215,6 +234,19 @@ export function formatSummaryText(tour, summary, settlements) {
   } else {
     for (const s of settlements) {
       lines.push(`- ${s.fromName} owes ${s.toName} ${formatCurrency(s.amount, currency)}`);
+    }
+  }
+
+  const payments = tour.payments || [];
+  if (payments.length > 0) {
+    const memberNameById = new Map((tour.members || []).map((m) => [m.id, m.name]));
+    lines.push('', 'Recorded Repayments:');
+    for (const p of payments) {
+      lines.push(
+        `- ${memberNameById.get(p.fromId) || 'Unknown'} paid ${
+          memberNameById.get(p.toId) || 'Unknown'
+        } ${formatCurrency(p.amount, currency)}`
+      );
     }
   }
 

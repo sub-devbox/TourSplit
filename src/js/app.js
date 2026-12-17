@@ -52,12 +52,16 @@ const el = {
   expenseAmountInput: document.getElementById('expense-amount-input'),
   expensePaidBySelect: document.getElementById('expense-paidby-select'),
   expenseDateInput: document.getElementById('expense-date-input'),
+  splitTypeSelect: document.getElementById('split-type-select'),
   splitMembersContainer: document.getElementById('split-members-container'),
+  customSplitsContainer: document.getElementById('custom-splits-container'),
   btnSelectAllSplit: document.getElementById('btn-select-all-split'),
   btnAddExpense: document.getElementById('btn-add-expense'),
   btnCancelEdit: document.getElementById('btn-cancel-edit'),
   activeTourMeta: document.getElementById('active-tour-meta'),
   settleModeSelect: document.getElementById('settle-mode-select'),
+  settleAdminWrap: document.getElementById('settle-admin-wrap'),
+  settleAdminSelect: document.getElementById('settle-admin-select'),
   btnCopySummary: document.getElementById('btn-copy-summary'),
   btnShareWhatsapp: document.getElementById('btn-share-whatsapp'),
   kpiTotalSpend: document.getElementById('kpi-total-spend'),
@@ -67,6 +71,8 @@ const el = {
   settlementList: document.getElementById('settlement-list'),
   repaymentsWrap: document.getElementById('repayments-wrap'),
   repaymentsList: document.getElementById('repayments-list'),
+  expenseSearchInput: document.getElementById('expense-search-input'),
+  expenseFilterMember: document.getElementById('expense-filter-member'),
   expenseCountBadge: document.getElementById('expense-count-badge'),
   expensesTbody: document.getElementById('expenses-tbody'),
 };
@@ -89,8 +95,9 @@ function getSelectedSplitIds() {
 
 function getSettlements(tour, summary) {
   if (tour.settleMode === 'admin') {
-    const firstAdmin = tour.members.find((m) => m.isAdmin);
-    return settleViaAdmin(summary.memberBalances, firstAdmin?.id);
+    const admins = tour.members.filter((m) => m.isAdmin);
+    const chosen = admins.find((m) => m.id === tour.settleAdminId) || admins[0];
+    return settleViaAdmin(summary.memberBalances, chosen?.id);
   }
   return simplifyDebts(summary.memberBalances);
 }
@@ -169,6 +176,65 @@ function renderMembers(tour) {
   }
 }
 
+function renderCustomSplits(tour, existingSplits = null) {
+  const isExact = el.splitTypeSelect.value === 'exact';
+  el.customSplitsContainer.hidden = !isExact;
+  el.customSplitsContainer.innerHTML = '';
+  if (!isExact) return;
+
+  const selectedIds = getSelectedSplitIds();
+  const memberById = new Map(tour.members.map((m) => [m.id, m]));
+  const currentInputs = new Map(
+    Array.from(el.customSplitsContainer.querySelectorAll('input[data-member-id]')).map((inp) => [
+      inp.dataset.memberId,
+      inp.value,
+    ])
+  );
+
+  const totalAmount = Number(el.expenseAmountInput.value) || 0;
+  const defaultShare =
+    selectedIds.length > 0 && totalAmount > 0
+      ? (totalAmount / selectedIds.length).toFixed(2)
+      : '';
+
+  for (const id of selectedIds) {
+    const member = memberById.get(id);
+    if (!member) continue;
+
+    const row = document.createElement('label');
+    row.className = 'custom-split-row';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = member.name;
+
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.step = '0.01';
+    input.min = '0';
+    input.placeholder = '0.00';
+    input.dataset.memberId = id;
+    if (existingSplits && existingSplits[id] != null) {
+      input.value = String(existingSplits[id]);
+    } else if (currentInputs.has(id)) {
+      input.value = currentInputs.get(id);
+    } else if (defaultShare) {
+      input.value = defaultShare;
+    }
+
+    row.append(nameSpan, input);
+    el.customSplitsContainer.appendChild(row);
+  }
+}
+
+function getCustomSplitsPayload() {
+  if (el.splitTypeSelect.value !== 'exact') return null;
+  const splits = {};
+  el.customSplitsContainer.querySelectorAll('input[data-member-id]').forEach((inp) => {
+    splits[inp.dataset.memberId] = Number(inp.value) || 0;
+  });
+  return splits;
+}
+
 function resetExpenseForm() {
   editingExpenseId = null;
   el.expenseHeading.textContent = '3. Add Expense';
@@ -177,6 +243,9 @@ function resetExpenseForm() {
   el.expenseTitleInput.value = '';
   el.expenseAmountInput.value = '';
   el.expenseDateInput.value = new Date().toISOString().slice(0, 10);
+  el.splitTypeSelect.value = 'equal';
+  el.customSplitsContainer.hidden = true;
+  el.customSplitsContainer.innerHTML = '';
 }
 
 function renderExpenseForm(tour) {
@@ -213,6 +282,9 @@ function renderExpenseForm(tour) {
     checkbox.type = 'checkbox';
     checkbox.value = m.id;
     checkbox.checked = true;
+    checkbox.addEventListener('change', () => {
+      renderCustomSplits(tour);
+    });
 
     const text = document.createElement('span');
     text.textContent = m.name;
@@ -220,16 +292,34 @@ function renderExpenseForm(tour) {
     label.append(checkbox, text);
     el.splitMembersContainer.appendChild(label);
   }
+
+  renderCustomSplits(tour);
 }
 
 function renderOutput(tour, summary, settlements) {
-  const admins = tour.members.filter((m) => m.isAdmin).map((m) => m.name);
+  const adminMembers = tour.members.filter((m) => m.isAdmin);
+  const admins = adminMembers.map((m) => m.name);
   el.activeTourMeta.textContent =
     admins.length > 0
       ? `Tour: ${tour.name} • Admin: ${admins.join(', ')}`
       : `Tour: ${tour.name} • No admin assigned yet`;
 
   el.settleModeSelect.value = tour.settleMode || 'direct';
+
+  const showAdminPicker = tour.settleMode === 'admin' && adminMembers.length > 1;
+  el.settleAdminWrap.hidden = !showAdminPicker;
+  el.settleAdminSelect.innerHTML = '';
+  if (showAdminPicker) {
+    const activeAdminId =
+      adminMembers.find((m) => m.id === tour.settleAdminId)?.id || adminMembers[0].id;
+    for (const adm of adminMembers) {
+      const opt = document.createElement('option');
+      opt.value = adm.id;
+      opt.textContent = adm.name;
+      opt.selected = adm.id === activeAdminId;
+      el.settleAdminSelect.appendChild(opt);
+    }
+  }
 
   const memberCount = tour.members.length;
   const avgShare = memberCount > 0 ? summary.totalSpend / memberCount : 0;
@@ -376,25 +466,57 @@ function renderOutput(tour, summary, settlements) {
 }
 
 function renderExpenses(tour) {
-  el.expenseCountBadge.textContent = `${tour.expenses.length} ${
-    tour.expenses.length === 1 ? 'expense' : 'expenses'
-  }`;
+  const prevMemberFilter = el.expenseFilterMember.value;
+  el.expenseFilterMember.innerHTML = '<option value="">All Members</option>';
+  for (const m of tour.members) {
+    const opt = document.createElement('option');
+    opt.value = m.id;
+    opt.textContent = m.name;
+    if (m.id === prevMemberFilter) opt.selected = true;
+    el.expenseFilterMember.appendChild(opt);
+  }
+
+  const query = el.expenseSearchInput.value.trim().toLowerCase();
+  const memberFilter = el.expenseFilterMember.value;
+
+  const filteredExpenses = tour.expenses.filter((exp) => {
+    if (memberFilter) {
+      const involved =
+        exp.paidById === memberFilter ||
+        (exp.splitBetweenIds || []).includes(memberFilter);
+      if (!involved) return false;
+    }
+    if (query) {
+      const dateStr = (exp.date || (exp.createdAt ? String(exp.createdAt).slice(0, 10) : '')).toLowerCase();
+      const titleStr = exp.title.toLowerCase();
+      if (!titleStr.includes(query) && !dateStr.includes(query)) return false;
+    }
+    return true;
+  });
+
+  el.expenseCountBadge.textContent =
+    filteredExpenses.length === tour.expenses.length
+      ? `${tour.expenses.length} ${tour.expenses.length === 1 ? 'expense' : 'expenses'}`
+      : `${filteredExpenses.length} of ${tour.expenses.length}`;
 
   const memberNameById = new Map(tour.members.map((m) => [m.id, m.name]));
   el.expensesTbody.innerHTML = '';
 
-  if (tour.expenses.length === 0) {
+  if (filteredExpenses.length === 0) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.colSpan = 6;
     td.className = 'muted';
-    td.textContent = 'No expenses logged yet.';
+    td.textContent =
+      tour.expenses.length === 0
+        ? 'No expenses logged yet.'
+        : 'No expenses match your filter.';
     tr.appendChild(td);
     el.expensesTbody.appendChild(tr);
     return;
   }
 
-  for (const exp of tour.expenses) {
+  for (const exp of filteredExpenses) {
     const tr = document.createElement('tr');
 
     const dateTd = document.createElement('td');
@@ -409,9 +531,11 @@ function renderExpenses(tour) {
     const splitTd = document.createElement('td');
     const isAll =
       tour.members.length > 0 && exp.splitBetweenIds.length === tour.members.length;
-    splitTd.textContent = isAll
+    const baseSplitLabel = isAll
       ? `All (${tour.members.length})`
       : exp.splitBetweenIds.map((id) => memberNameById.get(id) || '?').join(', ');
+    splitTd.textContent =
+      exp.splitType === 'exact' ? `${baseSplitLabel} (Custom)` : baseSplitLabel;
 
     const amountTd = document.createElement('td');
     amountTd.className = 'num';
@@ -440,6 +564,8 @@ function renderExpenses(tour) {
       boxes.forEach((box) => {
         box.checked = exp.splitBetweenIds.includes(box.value);
       });
+      el.splitTypeSelect.value = exp.splitType === 'exact' ? 'exact' : 'equal';
+      renderCustomSplits(tour, exp.customSplits || null);
       el.expenseTitleInput.focus();
     });
 
@@ -544,6 +670,13 @@ el.btnSelectAllSplit.addEventListener('click', () => {
   boxes.forEach((box) => {
     box.checked = true;
   });
+  const tour = getActiveTour(state);
+  if (tour) renderCustomSplits(tour);
+});
+
+el.splitTypeSelect.addEventListener('change', () => {
+  const tour = getActiveTour(state);
+  if (tour) renderCustomSplits(tour);
 });
 
 el.btnCancelEdit.addEventListener('click', () => {
@@ -560,6 +693,8 @@ el.addExpenseForm.addEventListener('submit', (e) => {
       amount: el.expenseAmountInput.value,
       paidById: el.expensePaidBySelect.value,
       splitBetweenIds: getSelectedSplitIds(),
+      splitType: el.splitTypeSelect.value,
+      customSplits: getCustomSplitsPayload(),
       date: el.expenseDateInput.value,
     };
     if (editingExpenseId) {
@@ -589,6 +724,23 @@ el.settleModeSelect.addEventListener('change', (e) => {
   }
   state = updateTourSettings(state, tour.id, { settleMode: mode });
   render();
+});
+
+el.settleAdminSelect.addEventListener('change', (e) => {
+  const tour = getActiveTour(state);
+  if (!tour) return;
+  state = updateTourSettings(state, tour.id, { settleAdminId: e.target.value });
+  render();
+});
+
+el.expenseSearchInput.addEventListener('input', () => {
+  const tour = getActiveTour(state);
+  if (tour) renderExpenses(tour);
+});
+
+el.expenseFilterMember.addEventListener('change', () => {
+  const tour = getActiveTour(state);
+  if (tour) renderExpenses(tour);
 });
 
 el.btnCopySummary.addEventListener('click', async () => {
@@ -666,3 +818,9 @@ el.importFileInput.addEventListener('change', async (e) => {
 });
 
 render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}

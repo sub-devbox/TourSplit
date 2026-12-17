@@ -53,6 +53,7 @@ export function createTour(state, name, currency = '₹') {
     name: trimmed,
     currency: currency || '₹',
     settleMode: 'direct', // 'direct' | 'admin'
+    settleAdminId: null,
     createdAt: new Date().toISOString(),
     members: [],
     expenses: [],
@@ -170,7 +171,15 @@ export function removeMember(state, tourId, memberId) {
   return next;
 }
 
-function validateExpenseInput({ title, amount, paidById, splitBetweenIds, date }) {
+function validateExpenseInput({
+  title,
+  amount,
+  paidById,
+  splitBetweenIds,
+  date,
+  splitType = 'equal',
+  customSplits = null,
+}) {
   const trimmedTitle = String(title || '').trim();
   const numAmount = Number(amount);
 
@@ -187,11 +196,37 @@ function validateExpenseInput({ title, amount, paidById, splitBetweenIds, date }
     throw new Error('Select at least one member to split the expense.');
   }
 
+  const roundedAmount = Math.round(numAmount * 100) / 100;
+  let cleanCustomSplits = null;
+
+  if (splitType === 'exact') {
+    cleanCustomSplits = {};
+    let totalCustomMinor = 0;
+    const expectedMinor = Math.round(roundedAmount * 100);
+    for (const id of splitBetweenIds) {
+      const val = Number(customSplits?.[id] ?? 0);
+      if (!Number.isFinite(val) || val < 0) {
+        throw new Error('Custom split amounts cannot be negative.');
+      }
+      const valMinor = Math.round(val * 100);
+      totalCustomMinor += valMinor;
+      cleanCustomSplits[id] = valMinor / 100;
+    }
+    if (totalCustomMinor !== expectedMinor) {
+      const diff = ((expectedMinor - totalCustomMinor) / 100).toFixed(2);
+      throw new Error(
+        `Custom split total must equal ₹${roundedAmount.toFixed(2)} (difference: ₹${diff}).`
+      );
+    }
+  }
+
   return {
     title: trimmedTitle,
-    amount: Math.round(numAmount * 100) / 100,
+    amount: roundedAmount,
     paidById,
     splitBetweenIds: [...splitBetweenIds],
+    splitType: splitType === 'exact' ? 'exact' : 'equal',
+    customSplits: cleanCustomSplits,
     date: date ? String(date) : new Date().toISOString().slice(0, 10),
   };
 }
@@ -326,6 +361,7 @@ export function importTourJson(state, jsonText) {
     name: rawTour.name.trim() || 'Imported Tour',
     currency: '₹',
     settleMode: rawTour.settleMode === 'admin' ? 'admin' : 'direct',
+    settleAdminId: rawTour.settleAdminId ? String(rawTour.settleAdminId) : null,
     createdAt: rawTour.createdAt || new Date().toISOString(),
     members: rawTour.members.map((m) => ({
       id: String(m.id),
@@ -340,6 +376,8 @@ export function importTourJson(state, jsonText) {
       splitBetweenIds: Array.isArray(e.splitBetweenIds)
         ? e.splitBetweenIds.map(String)
         : rawTour.members.map((m) => String(m.id)),
+      splitType: e.splitType === 'exact' ? 'exact' : 'equal',
+      customSplits: e.customSplits && typeof e.customSplits === 'object' ? e.customSplits : null,
       date: e.date || (e.createdAt ? String(e.createdAt).slice(0, 10) : new Date().toISOString().slice(0, 10)),
       createdAt: e.createdAt || new Date().toISOString(),
     })),

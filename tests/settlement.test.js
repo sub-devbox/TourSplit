@@ -125,4 +125,32 @@ test('recorded repayments reduce remaining debts without inflating total spend',
     debts.map((d) => ({ from: d.fromName, to: d.toName, amount: d.amount })),
     [{ from: 'Amit', to: 'Rahul', amount: 1000 }]
   );
+
+  const summaryText = formatSummaryText({ ...{ name: 'Goa', members, expenses, payments } }, summary, debts);
+  assert.match(summaryText, /Recorded Repayments:/);
+  assert.match(summaryText, /Priya paid Rahul/);
+});
+
+test('exact custom splits allocate specified amounts per member', () => {
+  const expenses = [
+    {
+      id: 'e1',
+      title: 'Room Upgrade',
+      amount: 3000,
+      paidById: 'm1',
+      splitBetweenIds: ['m1', 'm2', 'm3'],
+      splitType: 'exact',
+      customSplits: { m1: 500, m2: 1500, m3: 1000 },
+    },
+  ];
+
+  const summary = calculateBalances(members, expenses);
+  assert.equal(summary.totalSpend, 3000);
+  const byId = Object.fromEntries(summary.memberBalances.map((m) => [m.id, m]));
+  assert.equal(byId.m1.share, 500);
+  assert.equal(byId.m2.share, 1500);
+  assert.equal(byId.m3.share, 1000);
+  assert.equal(byId.m1.net, 2500);
+  assert.equal(byId.m2.net, -1500);
+  assert.equal(byId.m3.net, -1000);
 });
