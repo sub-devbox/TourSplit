@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TourSplit — Lightweight Tour Expense Splitter</title>
+  <link rel="stylesheet" href="./src/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✈</span>
+        <div>
+          <h1>TourSplit</h1>
+          <p class="subtitle">Simple group tour expense &amp; settlement tracker</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="sr-only" for="import-file-input">Import tour JSON</label>
+        <input type="file" id="import-file-input" accept="application/json,.json" hidden />
+        <button type="button" id="btn-import" class="btn btn-secondary">Import JSON</button>
+        <button type="button" id="btn-export" class="btn btn-secondary" disabled>Export JSON</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- Tour Selection & Creation -->
+    <section class="card tour-bar" aria-labelledby="tour-section-heading">
+      <h2 id="tour-section-heading" class="section-title">1. Tour Setup</h2>
+      <div class="tour-controls">
+        <form id="create-tour-form" class="inline-form">
+          <div class="field grow">
+            <label for="tour-name-input">New Tour Name</label>
+            <input
+              id="tour-name-input"
+              type="text"
+              placeholder="e.g., Goa Trip 2026"
+              maxlength="60"
+              required
+            />
+          </div>
+          <div class="field currency-field">
+            <label for="tour-currency-select">Currency</label>
+            <select id="tour-currency-select">
+              <option value="₹">₹ (INR)</option>
+              <option value="$">$ (USD)</option>
+              <option value="€">€ (EUR)</option>
+              <option value="£">£ (GBP)</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">Create Tour</button>
+        </form>
+
+        <div id="tour-switcher-wrap" class="tour-switcher" hidden>
+          <div class="field grow">
+            <label for="tour-select">Active Tour</label>
+            <select id="tour-select"></select>
+          </div>
+          <button type="button" id="btn-delete-tour" class="btn btn-danger-outline" title="Delete active tour">
+            Delete Tour
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Empty State -->
+    <section id="empty-state" class="card empty-state">
+      <h2>No Tour Selected Yet</h2>
+      <p>Create your first tour above (or import an existing tour JSON file) to start adding members, admins, and expenses.</p>
+    </section>
+
+    <!-- Active Tour Workspace -->
+    <main id="workspace" class="workspace-grid" hidden>
+      <!-- Members & Admin -->
+      <section class="card" aria-labelledby="members-heading">
+        <div class="card-header">
+          <h2 id="members-heading" class="section-title">2. Members &amp; Admin</h2>
+          <span id="member-count-badge" class="pill">0 members</span>
+        </div>
+
+        <form id="add-member-form" class="stack-form">
+          <div class="row">
+            <div class="field grow">
+              <label for="member-name-input">Member Name</label>
+              <input
+                id="member-name-input"
+                type="text"
+                placeholder="e.g., Rahul"
+                maxlength="40"
+                required
+              />
+            </div>
+            <label class="checkbox-pill" for="member-admin-checkbox">
+              <input id="member-admin-checkbox" type="checkbox" />
+              <span>Make Admin</span>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary">Add Member</button>
+        </form>
+
+        <ul id="member-list" class="member-list" aria-label="Tour members"></ul>
+      </section>
+
+      <!-- Add Expense -->
+      <section class="card" aria-labelledby="expense-heading">
+        <div class="card-header">
+          <h2 id="expense-heading" class="section-title">3. Add Expense</h2>
+          <span class="hint">Splits equally for all by default</span>
+        </div>
+
+        <form id="add-expense-form" class="stack-form">
+          <div class="row">
+            <div class="field grow">
+              <label for="expense-title-input">Description</label>
+              <input
+                id="expense-title-input"
+                type="text"
+                placeholder="e.g., Hotel, Dinner, Cab"
+                maxlength="80"
+                required
+              />
+            </div>
+            <div class="field amount-field">
+              <label for="expense-amount-input">Amount (<span id="amount-currency-label">₹</span>)</label>
+              <input
+                id="expense-amount-input"
+                type="number"
+                step="0.01"
+                min="0.01"
+                placeholder="0.00"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="expense-paidby-select">Paid By</label>
+            <select id="expense-paidby-select" required></select>
+          </div>
+
+          <fieldset class="split-fieldset">
+            <legend>
+              Split For
+              <button type="button" id="btn-select-all-split" class="link-btn">Select All</button>
+            </legend>
+            <div id="split-members-container" class="split-chips"></div>
+          </fieldset>
+
+          <button type="submit" id="btn-add-expense" class="btn btn-primary">Add Expense</button>
+        </form>
+      </section>
+
+      <!-- Final Output: Balances & Who Owes Whom -->
+      <section class="card full-span" aria-labelledby="output-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="output-heading" class="section-title">4. Final Output — Who Owes How Much</h2>
+            <p id="active-tour-meta" class="muted"></p>
+          </div>
+          <div class="header-actions">
+            <label class="toggle-inline" for="settle-mode-select">
+              <span>Settlement Mode:</span>
+              <select id="settle-mode-select">
+                <option value="direct">Simplest (Fewest Transfers)</option>
+                <option value="admin">Settle via Admin</option>
+              </select>
+            </label>
+            <button type="button" id="btn-copy-summary" class="btn btn-secondary">Copy Summary</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <span class="kpi-label">Total Tour Spend</span>
+            <strong id="kpi-total-spend" class="kpi-value">₹0</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Expenses Logged</span>
+            <strong id="kpi-expense-count" class="kpi-value">0</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Average Per Member</span>
+            <strong id="kpi-avg-share" class="kpi-value">₹0</strong>
+          </div>
+        </div>
+
+        <div class="output-columns">
+          <div>
+            <h3 class="subsection-title">Member Balances</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Member</th>
+                    <th scope="col" class="num">Paid</th>
+                    <th scope="col" class="num">Fair Share</th>
+                    <th scope="col" class="num">Net Balance</th>
+                  </tr>
+                </thead>
+                <tbody id="balances-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="subsection-title">Who Owes How Much</h3>
+            <ul id="settlement-list" class="settlement-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Expense History -->
+      <section class="card full-span" aria-labelledby="history-heading">
+        <div class="card-header">
+          <h2 id="history-heading" class="section-title">Expense Log</h2>
+          <span id="expense-count-badge" class="pill">0 expenses</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Description</th>
+                <th scope="col">Paid By</th>
+                <th scope="col">Split Between</th>
+                <th scope="col" class="num">Amount</th>
+                <th scope="col" class="num">Action</th>
+              </tr>
+            </thead>
+            <tbody id="expenses-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./src/js/app.js"></script>
+</body>
+</html>
